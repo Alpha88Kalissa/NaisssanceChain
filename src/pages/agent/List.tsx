@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useRecords, RecordStatus } from "@/store/records";
 import { Input } from "@/components/ui/input";
-import { Search, ChevronRight } from "lucide-react";
-import { format } from "date-fns";
+import { Search, ChevronRight, Pencil } from "lucide-react";
+import { format } from "date-fns/format";
 import { Link } from "react-router-dom";
+import { safeDate } from "@/lib/dateUtils";
 
 const tabs: { k: "all" | RecordStatus; label: string }[] = [
   { k: "all", label: "Tous" },
@@ -48,11 +49,14 @@ export default function List() {
               <div className="flex-1 min-w-0">
                 <div className="font-mono text-[11px] text-muted-foreground">{r.id}</div>
                 <div className="font-semibold truncate">{r.childLastName} {r.childFirstName}</div>
-                <div className="text-xs text-muted-foreground">{format(new Date(r.birthDate), "dd/MM/yyyy")} • {r.region}</div>
+                <div className="text-xs text-muted-foreground">{r.birthDate ? format(safeDate(r.birthDate), "dd/MM/yyyy") : "—"} • {r.region}</div>
               </div>
               <div className="flex flex-col items-end gap-1">
                 <StatusBadge status={r.status} />
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                <div className="flex items-center gap-1">
+                  <Link to={`/agent/edit/${r.id}`} onClick={(e) => e.stopPropagation()} className="h-7 w-7 rounded-lg hover:bg-primary/10 flex items-center justify-center"><Pencil className="h-3.5 w-3.5 text-primary" /></Link>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                </div>
               </div>
             </div>
           </Link>

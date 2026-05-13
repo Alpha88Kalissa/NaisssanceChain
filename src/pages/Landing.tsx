@@ -141,9 +141,9 @@ export default function Landing() {
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5 mt-12">
             {[
               { i: Users, t: "Application agent", d: "Outil mobile pour les agents terrain." },
+              { i: Heart, t: "Espace famille", d: "Les parents consultent les actes et suivent les statuts." },
               { i: Wifi, t: "Mode offline", d: "Fonctionne sans internet, synchro auto." },
               { i: QrCode, t: "QR code unique", d: "Identité numérique infalsifiable." },
-              { i: FileCheck2, t: "Portail web", d: "Vérification par les administrations." },
             ].map((c, i) => (
               <div key={i} className="group rounded-2xl bg-card p-6 shadow-card border border-border hover:shadow-elevated transition-smooth hover:-translate-y-1">
                 <div className="h-12 w-12 rounded-xl bg-gradient-primary text-white flex items-center justify-center mb-4 group-hover:scale-110 transition-smooth">
@@ -240,7 +240,7 @@ export default function Landing() {
             <p className="mt-4 text-white/85 max-w-2xl mx-auto">Rejoignez NaissanceChain et participez à la révolution de l'état civil en Guinée.</p>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
               <Button asChild size="lg" className="bg-white text-primary hover:bg-white/90 shadow-elevated h-12 px-7 hover:scale-105 transition-smooth">
-                <Link to="/login">Accès agent / admin <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                <Link to="/login">Accès agent / famille / admin <ArrowRight className="ml-2 h-4 w-4" /></Link>
               </Button>
             </div>
           </div>

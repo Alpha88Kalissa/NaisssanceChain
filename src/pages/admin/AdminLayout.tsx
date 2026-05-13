@@ -1,11 +1,13 @@
 import { Outlet, NavLink, useNavigate, Navigate } from "react-router-dom";
-import { LayoutDashboard, ScanLine, FileText, BarChart3, LogOut, Menu, Users } from "lucide-react";
+import { LayoutDashboard, ScanLine, FileText, BarChart3, LogOut, Menu, Users, Shield, Blocks } from "lucide-react";
 import { useAuth } from "@/store/auth";
 import { Logo } from "@/components/Logo";
 import { useState, useEffect } from "react";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { useRecords } from "@/store/records";
 import { useNotifications } from "@/store/notifications";
+import { useAgents } from "@/store/agents";
+import { useLogs } from "@/store/logs";
 
 export default function AdminLayout() {
   const { role, name, logout } = useAuth();
@@ -22,6 +24,16 @@ export default function AdminLayout() {
     return unsub;
   }, []);
 
+  useEffect(() => {
+    const unsub = useAgents.getState().loadFromFirestore();
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    const unsub = useLogs.getState().loadFromFirestore();
+    return unsub;
+  }, []);
+
   if (role !== "admin") return <Navigate to="/login" replace />;
 
   return (
@@ -34,9 +46,11 @@ export default function AdminLayout() {
         <nav className="flex-1 p-3 space-y-1">
           <Item to="/admin" icon={LayoutDashboard} label="Tableau de bord" open={open} end />
           <Item to="/admin/verify" icon={ScanLine} label="Vérification d'acte" open={open} />
+          <Item to="/admin/blockchain" icon={Blocks} label="Blockchain" open={open} />
           <Item to="/admin/records" icon={FileText} label="Actes enregistrés" open={open} />
           <Item to="/admin/stats" icon={BarChart3} label="Statistiques" open={open} />
           <Item to="/admin/agents" icon={Users} label="Gestion agents" open={open} />
+          <Item to="/admin/logs" icon={Shield} label="Historique" open={open} />
         </nav>
         <div className="p-3 border-t border-white/10">
           <button onClick={() => { logout().then(() => nav("/")); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/80 hover:bg-white/10 hover:text-white transition-smooth">

@@ -1,8 +1,9 @@
 import { useRecords } from "@/store/records";
-import { Cloud, CloudOff, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
+import { Cloud, CloudOff, CheckCircle2, AlertCircle, ArrowRight, Baby, Activity, Shield } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from "recharts";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
+import { safeDate } from "@/lib/dateUtils";
 
 export default function AgentDashboard() {
   const records = useRecords((s) => s.records);
@@ -23,13 +24,13 @@ export default function AgentDashboard() {
 
   return (
     <div className="px-5 pt-5 space-y-5 animate-fade-in">
-      <div className="text-xs text-muted-foreground">{format(new Date(), "EEEE dd MMMM yyyy")}</div>
+      <div className="text-xs text-muted-foreground">{format(new Date(), "dd/MM/yyyy")}</div>
 
       <div className="grid grid-cols-2 gap-3">
-        <StatTile value={total} label="Enregistrés" sub="ce mois" tone="primary" icon={Cloud} />
-        <StatTile value={pending} label="En attente" sub="de sync" tone="warning" icon={CloudOff} />
-        <StatTile value={`${total ? Math.round(synced / total * 100) : 0}%`} label="Sync réussie" sub="" tone="success" icon={CheckCircle2} />
-        <StatTile value={errors} label="En erreur" sub="de sync" tone="danger" icon={AlertCircle} />
+        <StatTile value={total} label="Enregistrés" sub="ce mois" tone="primary" icon={Baby} gradient="from-blue-500 to-indigo-600" />
+        <StatTile value={pending} label="En attente" sub="de sync" tone="warning" icon={CloudOff} gradient="from-amber-400 to-orange-500" />
+        <StatTile value={`${total ? Math.round(synced / total * 100) : 0}%`} label="Sync réussie" sub="" tone="success" icon={CheckCircle2} gradient="from-emerald-500 to-teal-600" />
+        <StatTile value={errors} label="En erreur" sub="de sync" tone="danger" icon={AlertCircle} gradient="from-red-500 to-rose-600" />
       </div>
 
       <div className="rounded-2xl bg-card border border-border p-5 shadow-card">
@@ -86,17 +87,11 @@ export default function AgentDashboard() {
   );
 }
 
-function StatTile({ value, label, sub, tone, icon: Icon }: any) {
-  const tones: Record<string, string> = {
-    primary: "bg-primary/10 text-primary",
-    warning: "bg-warning/10 text-warning",
-    success: "bg-success/10 text-success",
-    danger: "bg-destructive/10 text-destructive",
-  };
+function StatTile({ value, label, sub, tone, icon: Icon, gradient }: any) {
   return (
     <div className="rounded-2xl bg-card border border-border p-4 shadow-card">
-      <div className={`h-9 w-9 rounded-xl flex items-center justify-center mb-2 ${tones[tone]}`}>
-        <Icon className="h-4 w-4" />
+      <div className={`h-9 w-9 rounded-xl flex items-center justify-center mb-2 bg-gradient-to-br ${gradient} text-white shadow-md`}>
+        <Icon className="h-4 w-4 text-white" />
       </div>
       <div className="text-2xl font-extrabold tracking-tight">{value}</div>
       <div className="text-xs text-muted-foreground">{label} {sub && <span className="block">{sub}</span>}</div>

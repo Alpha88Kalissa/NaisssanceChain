@@ -4,6 +4,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
+import { safeDate } from "@/lib/dateUtils";
 
 const iconMap = {
   info: Info,
@@ -66,7 +67,7 @@ function NotifItem({ n, onRead }: { n: Notification; onRead: () => void }) {
         </div>
         <p className="text-xs text-muted-foreground mt-0.5">{n.message}</p>
         <p className="text-[10px] text-muted-foreground mt-1">
-          {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true, locale: fr })}
+          {formatDistanceToNow(safeDate(n.createdAt), { addSuffix: true, locale: fr })}
         </p>
       </div>
     </button>

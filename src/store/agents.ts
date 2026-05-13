@@ -8,6 +8,7 @@ export interface Agent {
   email: string;
   phone: string;
   region: string;
+  locality: string;
   status: "active" | "inactive";
   createdAt: string;
 }
@@ -15,7 +16,7 @@ export interface Agent {
 interface AgentsState {
   agents: Agent[];
   loaded: boolean;
-  add: (a: Omit<Agent, "id" | "createdAt"> & { password: string }) => Promise<Agent>;
+  add: (a: Omit<Agent, "id" | "createdAt"> & { password: string; locality?: string }) => Promise<Agent>;
   remove: (id: string) => Promise<void>;
   toggle: (id: string) => Promise<void>;
   loadFromFirestore: () => () => void;
@@ -36,6 +37,7 @@ export const useAgents = create<AgentsState>()(
           email: a.email,
           phone: a.phone,
           region: a.region,
+          locality: a.locality || "",
           status: a.status,
           createdAt: new Date().toISOString(),
         };
@@ -45,6 +47,7 @@ export const useAgents = create<AgentsState>()(
           email: a.email,
           phone: a.phone,
           region: a.region,
+          locality: a.locality || "",
           role: "agent",
           status: a.status,
           createdAt: serverTimestamp(),
@@ -74,6 +77,7 @@ export const useAgents = create<AgentsState>()(
               email: u.email || "",
               phone: u.phone || "",
               region: u.region || "",
+              locality: u.locality || "",
               status: u.status || "active",
               createdAt: u.createdAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
             }));

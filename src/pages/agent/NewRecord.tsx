@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,18 @@ import { toast } from "sonner";
 export default function NewRecord() {
   const nav = useNavigate();
   const { add, online } = useRecords();
+  const [geoPos, setGeoPos] = useState<{ lat: number; lng: number } | null>(null);
+
+  useEffect(() => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => setGeoPos({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        () => console.warn("Geolocation denied"),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+  }, []);
+
   const [f, setF] = useState({
     childLastName: "", childFirstName: "", birthDate: "", birthTime: "", sex: "" as "M"|"F"|"",
     region: "", locality: "",
@@ -34,7 +46,11 @@ export default function NewRecord() {
       father: { lastName: f.fLast, firstName: f.fFirst, age: f.fAge, profession: f.fProf, phone: f.fPhone },
       mother: { lastName: f.mLast, firstName: f.mFirst, age: f.mAge, profession: f.mProf, phone: f.mPhone },
       status: offline ? "pending" : (online ? "synced" : "pending"),
+      latitude: geoPos?.lat,
+      longitude: geoPos?.lng,
+      geoAddress: geoPos ? `${f.region}, ${f.locality || ""}` : undefined,
     }, agentId).then(rec => {
+      setF({ childLastName: "", childFirstName: "", birthDate: "", birthTime: "", sex: "" as any, region: "", locality: "", fLast: "", fFirst: "", fAge: "", fProf: "", fPhone: "", mLast: "", mFirst: "", mAge: "", mProf: "", mPhone: "" });
       toast.success("Enregistrement créé");
       nav(`/agent/success/${rec.id}`);
     }).catch(() => toast.error("Erreur lors de l'enregistrement"));

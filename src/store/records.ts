@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { db, collection, doc, setDoc, getDocs, updateDoc, query, orderBy, onSnapshot, serverTimestamp, computeHash } from "@/lib/firebase";
+import { db, collection, doc, setDoc, getDocs, updateDoc, deleteDoc, query, orderBy, onSnapshot, serverTimestamp } from "@/lib/firebase";
+import { computeRecordHash } from "@/lib/blockchain";
+import { normalizePhone, safeDateStr } from "@/lib/dateUtils";
 
 export type RecordStatus = "synced" | "pending" | "error" | "validated" | "rejected";
 
@@ -20,6 +22,39 @@ export interface BirthRecord {
   agentId: string;
   blockchainHash?: string;
   prevHash?: string;
+  latitude?: number;
+  longitude?: number;
+  geoAddress?: string;
+  blockchainStatus?: "verified" | "unverified" | "compromised";
+  blockchainTimestamp?: string;
+  integrityVerified?: boolean;
+  familyPhones?: string[];
+}
+
+export function normalizeBirthRecord(data: any, id: string): BirthRecord {
+  const birthDate = data?.birthDate && typeof data.birthDate !== "string" ? safeDateStr(data.birthDate) : (data?.birthDate || "");
+  const createdAt = data?.createdAt && typeof data.createdAt === "string" ? data.createdAt : safeDateStr(data?.createdAt || data?.createdAtTimestamp);
+  const father = data?.father || {};
+  const mother = data?.mother || {};
+  const familyPhones = Array.from(new Set([...(data?.familyPhones || []), father.phone, mother.phone].map(normalizePhone).filter(Boolean)));
+
+  return {
+    ...data,
+    id,
+    childFirstName: data?.childFirstName || "",
+    childLastName: data?.childLastName || "",
+    birthDate,
+    sex: data?.sex || "M",
+    region: data?.region || "—",
+    locality: data?.locality || "",
+    father: { lastName: father.lastName || "", firstName: father.firstName || "", age: father.age || "", profession: father.profession || "", phone: father.phone || "" },
+    mother: { lastName: mother.lastName || "", firstName: mother.firstName || "", age: mother.age || "", profession: mother.profession || "", phone: mother.phone || "" },
+    status: data?.status || "pending",
+    createdAt,
+    agentId: data?.agentId || "unknown",
+    blockchainTimestamp: data?.blockchainTimestamp && typeof data.blockchainTimestamp !== "string" ? safeDateStr(data.blockchainTimestamp) : data?.blockchainTimestamp,
+    familyPhones,
+  } as BirthRecord;
 }
 
 function rid() {
@@ -33,7 +68,7 @@ interface State {
   loaded: boolean;
   setOnline: (v: boolean) => void;
   add: (r: Omit<BirthRecord, "id" | "createdAt" | "status" | "agentId"> & { status?: RecordStatus }, agentId?: string) => Promise<BirthRecord>;
-  remove: (id: string) => void;
+  remove: (id: string) => Promise<void>;
   syncAll: () => Promise<void>;
   validate: (id: string) => Promise<void>;
   reject: (id: string) => Promise<void>;
@@ -55,9 +90,17 @@ export const useRecords = create<State>()(
         const createdAt = new Date().toISOString();
         const records = get().records;
         const prevHash = records.length > 0 ? (records[0].blockchainHash || "0") : "0";
-        const dataStr = JSON.stringify({ id, ...r, agentId, createdAt });
-        const blockchainHash = await computeHash(dataStr, prevHash);
-        const rec: BirthRecord = { ...r, id, createdAt, status, agentId, blockchainHash, prevHash };
+        const familyPhones = Array.from(new Set([r.father?.phone, r.mother?.phone].map(normalizePhone).filter(Boolean)));
+        const baseRec = { ...r, id, createdAt, status, agentId, prevHash, familyPhones } as BirthRecord;
+        const blockchainHash = computeRecordHash(baseRec);
+        const blockchainTimestamp = new Date().toISOString();
+        const rec: BirthRecord = {
+          ...baseRec,
+          blockchainHash,
+          blockchainStatus: "verified",
+          blockchainTimestamp,
+          integrityVerified: true,
+        };
         set({ records: [rec, ...get().records] });
         // Save to Firestore
         try {
@@ -65,6 +108,18 @@ export const useRecords = create<State>()(
             ...rec,
             createdAtTimestamp: serverTimestamp(),
           });
+          // Audit log
+          try {
+            const logId = `log-${Date.now()}-${Math.random().toString(36).slice(2,6)}`;
+            await setDoc(doc(db, "audit_logs", logId), {
+              action: "record.create",
+              recordId: id,
+              userId: agentId,
+              status: "success",
+              details: `Hash ${blockchainHash.slice(0,10)}…`,
+              timestamp: serverTimestamp(),
+            });
+          } catch {}
         } catch (e) {
           console.warn("Failed to write to Firestore, saved locally", e);
           if (status !== "pending") {
@@ -73,7 +128,21 @@ export const useRecords = create<State>()(
         }
         return rec;
       },
-      remove: (id) => set({ records: get().records.filter(r => r.id !== id) }),
+      remove: async (id) => {
+        set({ records: get().records.filter(r => r.id !== id) });
+        try {
+          await deleteDoc(doc(db, "records", id));
+          await setDoc(doc(db, "logs", `log-${Date.now()}`), {
+            action: "Suppression acte",
+            detail: `Acte ${id} supprimé`,
+            userId: "admin",
+            userName: "Administrateur",
+            type: "delete",
+            createdAt: new Date().toISOString(),
+            createdAtTimestamp: serverTimestamp(),
+          });
+        } catch (e) { console.warn(e); }
+      },
       syncAll: async () => {
         const pending = get().records.filter(r => r.status === "pending" || r.status === "error");
         for (const rec of pending) {
@@ -87,11 +156,18 @@ export const useRecords = create<State>()(
       },
       validate: async (id) => {
         set({ records: get().records.map(r => r.id === id ? { ...r, status: "validated" } : r) });
-        try { await updateDoc(doc(db, "records", id), { status: "validated" }); } catch (e) { console.warn(e); }
+        try {
+          await updateDoc(doc(db, "records", id), { status: "validated" });
+          await setDoc(doc(db, "logs", `log-${Date.now()}`), { action: "Validation acte", detail: `Acte ${id} validé`, userId: "admin", userName: "Administrateur", type: "validate", createdAt: new Date().toISOString(), createdAtTimestamp: serverTimestamp() });
+          await setDoc(doc(db, "notifications", `n-${Date.now()}`), { title: "Acte validé", message: `L'acte ${id} est validé par l'administration`, type: "success", read: false, recordId: id, createdAt: new Date().toISOString(), createdAtTimestamp: serverTimestamp() });
+        } catch (e) { console.warn(e); }
       },
       reject: async (id) => {
         set({ records: get().records.map(r => r.id === id ? { ...r, status: "rejected" } : r) });
-        try { await updateDoc(doc(db, "records", id), { status: "rejected" }); } catch (e) { console.warn(e); }
+        try {
+          await updateDoc(doc(db, "records", id), { status: "rejected" });
+          await setDoc(doc(db, "logs", `log-${Date.now()}`), { action: "Rejet acte", detail: `Acte ${id} rejeté`, userId: "admin", userName: "Administrateur", type: "reject", createdAt: new Date().toISOString(), createdAtTimestamp: serverTimestamp() });
+        } catch (e) { console.warn(e); }
       },
       findById: (id) => get().records.find(r => r.id === id),
       loadFromFirestore: (agentId?: string) => {
@@ -99,7 +175,7 @@ export const useRecords = create<State>()(
           ? query(collection(db, "records"), orderBy("createdAt", "desc"))
           : query(collection(db, "records"), orderBy("createdAt", "desc"));
         const unsub = onSnapshot(q2, (snap) => {
-          let recs = snap.docs.map(d => ({ ...d.data(), id: d.id } as BirthRecord));
+          let recs = snap.docs.map(d => normalizeBirthRecord(d.data(), d.id));
           if (agentId) recs = recs.filter(r => r.agentId === agentId);
           // Merge with local pending records
           const localPending = get().records.filter(r => r.status === "pending" && !recs.find(x => x.id === r.id));

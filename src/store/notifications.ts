@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { db, collection, doc, setDoc, onSnapshot, updateDoc, serverTimestamp, query, orderBy } from "@/lib/firebase";
+import { safeDateStr } from "@/lib/dateUtils";
 
 export interface Notification {
   id: string;
@@ -41,8 +42,17 @@ export const useNotifications = create<NotifState>()(
       unreadCount: () => get().notifications.filter(n => !n.read).length,
       loadFromFirestore: () => {
         const unsub = onSnapshot(collection(db, "notifications"), (snap) => {
-          const notifs = snap.docs.map(d => ({ ...d.data(), id: d.id } as Notification))
-            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          const notifs = snap.docs.map(d => {
+            const data = d.data();
+            const createdAt = data.createdAt && typeof data.createdAt === "string"
+              ? data.createdAt
+              : safeDateStr(data.createdAt || data.createdAtTimestamp);
+            return {
+              ...data,
+              id: d.id,
+              createdAt,
+            } as Notification;
+          }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
           set({ notifications: notifs });
         });
         return unsub;

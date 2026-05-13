@@ -1,5 +1,5 @@
 import { initializeApp, deleteApp } from "firebase/app";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, signInAnonymously, RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
 import { getFirestore, collection, doc, setDoc, getDocs, getDoc, addDoc, updateDoc, query, where, deleteDoc, onSnapshot, serverTimestamp, enableIndexedDbPersistence, orderBy, Timestamp } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -23,6 +23,11 @@ enableIndexedDbPersistence(db).catch((err) => {
 // Auth helpers
 export const firebaseLogin = (email: string, password: string) =>
   signInWithEmailAndPassword(auth, email, password);
+
+export const firebaseLoginFamilyWithPhone = () => signInAnonymously(auth);
+
+export const firebaseSendFamilyOtp = (phone: string, verifier: RecaptchaVerifier) =>
+  signInWithPhoneNumber(auth, phone, verifier);
 
 // Create user via secondary app so admin stays logged in
 export const firebaseRegisterAgent = async (email: string, password: string) => {
@@ -48,6 +53,6 @@ export async function computeHash(data: string, prevHash: string): Promise<strin
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
-export { onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, collection, doc, setDoc, getDocs, getDoc, addDoc, updateDoc, query, where, deleteDoc, onSnapshot, serverTimestamp, orderBy, Timestamp };
+export { onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, RecaptchaVerifier, collection, doc, setDoc, getDocs, getDoc, addDoc, updateDoc, query, where, deleteDoc, onSnapshot, serverTimestamp, orderBy, Timestamp };
 export type { User } from "firebase/auth";
 export { deleteApp };

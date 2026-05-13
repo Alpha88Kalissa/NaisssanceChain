@@ -19,7 +19,16 @@ import AdminRecords from "./pages/admin/Records.tsx";
 import AdminRecordDetail from "./pages/admin/RecordDetail.tsx";
 import AdminStats from "./pages/admin/Stats.tsx";
 import AdminAgents from "./pages/admin/Agents.tsx";
+import AdminLogs from "./pages/admin/Logs.tsx";
 import AgentRecordDetail from "./pages/agent/RecordDetail.tsx";
+import AgentEditRecord from "./pages/agent/EditRecord.tsx";
+import FamilyLayout from "./pages/family/FamilyLayout.tsx";
+import FamilyDashboard from "./pages/family/Dashboard.tsx";
+import FamilyChildren from "./pages/family/Children.tsx";
+import FamilyChildDetail from "./pages/family/ChildDetail.tsx";
+import FamilyScan from "./pages/family/Scan.tsx";
+import FamilyNotifications from "./pages/family/Notifications.tsx";
+import FamilyHistory from "./pages/family/History.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -39,16 +48,27 @@ const App = () => (
             <Route path="success/:id" element={<AgentSuccess />} />
             <Route path="list" element={<AgentList />} />
             <Route path="record/:id" element={<AgentRecordDetail />} />
+            <Route path="edit/:id" element={<AgentEditRecord />} />
             <Route path="sync" element={<AgentSync />} />
             <Route path="profile" element={<AgentProfile />} />
           </Route>
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="verify" element={<AdminVerify />} />
+            <Route path="blockchain" element={<AdminVerify />} />
             <Route path="records" element={<AdminRecords />} />
             <Route path="records/:id" element={<AdminRecordDetail />} />
             <Route path="stats" element={<AdminStats />} />
             <Route path="agents" element={<AdminAgents />} />
+            <Route path="logs" element={<AdminLogs />} />
+          </Route>
+          <Route path="/family" element={<FamilyLayout />}>
+            <Route index element={<FamilyDashboard />} />
+            <Route path="children" element={<FamilyChildren />} />
+            <Route path="children/:id" element={<FamilyChildDetail />} />
+            <Route path="scan" element={<FamilyScan />} />
+            <Route path="notifications" element={<FamilyNotifications />} />
+            <Route path="history" element={<FamilyHistory />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

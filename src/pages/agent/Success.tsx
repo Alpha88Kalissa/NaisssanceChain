@@ -2,10 +2,12 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { useRecords } from "@/store/records";
 import { Button } from "@/components/ui/button";
 import { QRCodeSVG } from "qrcode.react";
-import { CheckCircle2, ArrowLeft, Download, Share2 } from "lucide-react";
+import { CheckCircle2, ArrowLeft, Download, Share2, ShieldCheck } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { downloadPDF } from "@/lib/pdf";
+import { buildQRPayload, shortHash } from "@/lib/blockchain";
+import { safeDate } from "@/lib/dateUtils";
 
 export default function Success() {
   const { id = "" } = useParams();
@@ -37,11 +39,14 @@ export default function Success() {
       <div className="rounded-2xl bg-card border border-border p-6 shadow-card text-center space-y-4 animate-scale-in">
         <div className="font-bold text-lg">Acte de naissance</div>
         <div className="text-sm text-muted-foreground">ID : <span className="font-mono text-foreground">{rec.id}</span></div>
-        <div className="text-xs text-muted-foreground">{format(new Date(rec.createdAt), "dd/MM/yyyy - HH:mm")}</div>
+        <div className="text-xs text-muted-foreground">{format(safeDate(rec.createdAt), "dd/MM/yyyy - HH:mm")}</div>
         <div className="flex justify-center py-2">
           <div className="bg-white p-4 rounded-2xl border border-border">
-            <QRCodeSVG value={rec.id} size={180} fgColor="#0F7B6C" />
+            <QRCodeSVG value={buildQRPayload(rec)} size={180} fgColor="#0F7B6C" />
           </div>
+        </div>
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full bg-success/15 text-success">
+          <ShieldCheck className="h-3 w-3" /> Blockchain : {shortHash(rec.blockchainHash)}
         </div>
         <div className={`inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full ${rec.status === "pending" ? "bg-warning/15 text-warning" : "bg-success/15 text-success"}`}>
           {rec.status === "pending" ? "🕐 En attente de sync" : "✅ Synchronisé"}

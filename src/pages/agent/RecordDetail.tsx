@@ -3,9 +3,12 @@ import { useRecords } from "@/store/records";
 import { Button } from "@/components/ui/button";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, Download, Share2, Printer } from "lucide-react";
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 import { toast } from "sonner";
 import { downloadPDF } from "@/lib/pdf";
+import { safeDate } from "@/lib/dateUtils";
+import { buildQRPayload, verifyRecordIntegrity, shortHash } from "@/lib/blockchain";
+import { ShieldCheck, ShieldAlert } from "lucide-react";
 
 export default function AgentRecordDetail() {
   const { id = "" } = useParams();
@@ -13,6 +16,7 @@ export default function AgentRecordDetail() {
   const rec = useRecords((s) => s.findById(id));
 
   if (!rec) return <div className="p-6">Enregistrement introuvable. <Link className="text-primary" to="/agent/list">Retour</Link></div>;
+  const integ = verifyRecordIntegrity(rec);
 
   const share = async () => {
     const data = { title: "Acte de naissance", text: `${rec.childFirstName} ${rec.childLastName} — ${rec.id}`, url: window.location.href };
@@ -30,7 +34,11 @@ export default function AgentRecordDetail() {
         <div className="font-mono text-xs text-muted-foreground">{rec.id}</div>
         <div className="text-lg font-bold">{rec.childLastName} {rec.childFirstName}</div>
         <div className="flex justify-center py-2">
-          <div className="bg-white p-3 rounded-2xl border border-border"><QRCodeSVG value={rec.id} size={140} fgColor="#0F7B6C" /></div>
+          <div className="bg-white p-3 rounded-2xl border border-border"><QRCodeSVG value={buildQRPayload(rec)} size={140} fgColor="#0F7B6C" /></div>
+        </div>
+        <div className={`mx-auto inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full ${integ.valid ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive"}`}>
+          {integ.valid ? <ShieldCheck className="h-3 w-3" /> : <ShieldAlert className="h-3 w-3" />}
+          {integ.valid ? "Blockchain vérifiée" : "Intégrité compromise"} • {shortHash(rec.blockchainHash)}
         </div>
         <div className={`inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full ${rec.status === "pending" ? "bg-warning/15 text-warning" : rec.status === "error" ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success"}`}>
           {rec.status === "pending" ? "🕐 En attente" : rec.status === "error" ? "🔴 Erreur" : "✅ Synchronisé"}
@@ -40,7 +48,7 @@ export default function AgentRecordDetail() {
       <div className="rounded-2xl bg-card border border-border p-5 shadow-card space-y-3">
         <h3 className="font-bold text-sm">Enfant</h3>
         <Row label="Sexe" value={rec.sex === "M" ? "Garçon" : "Fille"} />
-        <Row label="Date de naissance" value={format(new Date(rec.birthDate), "dd/MM/yyyy")} />
+        <Row label="Date de naissance" value={rec.birthDate ? format(safeDate(rec.birthDate), "dd/MM/yyyy") : "—"} />
         <Row label="Heure" value={rec.birthTime || "—"} />
         <Row label="Région" value={rec.region} />
         <Row label="Localité" value={rec.locality || "—"} />
